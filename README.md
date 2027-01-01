@@ -38,6 +38,19 @@ ssh_cidr = "192.0.2.1/32"
 
 This enables a public IPv4 address and TCP port 22 from that address only. With the default image, connect after applying using `ssh -i my-key.pem ec2-user@$(terraform output -raw public_ip)`.
 
+### Troubleshoot the SSH settings before applying
+
+Check the inputs together when reviewing `terraform plan`. In [main.tf](main.tf), `ssh_cidr` controls both the public IPv4 request and the inbound SSH rule. The key pair is a separate setting.
+
+| Inputs | Expected result |
+| --- | --- |
+| Only `key_name` supplied | The instance requests the key pair but stays private with no SSH rule. |
+| Valid `ssh_cidr` supplied with a missing or blank `key_name` | The instance precondition fails. Supply the name of a key pair in the selected region. |
+| IPv4 range such as `192.0.2.0/24` | [Input validation](variables.tf) rejects the range. Use a single IPv4 address ending in `/32`. |
+| Valid `ssh_cidr` and a nonblank `key_name` | Look for `associate_public_ip_address = true` on the instance and TCP port 22 from the specified address on the security group. |
+
+The precondition checks only that the key name contains non-whitespace characters. It cannot confirm that the key exists in AWS. If you change either input, regenerate and review `demo.tfplan` before applying it.
+
 ## Cleanup
 
 Run `terraform destroy` from the same directory and confirm the resources listed. Keep the state file until cleanup completes.
